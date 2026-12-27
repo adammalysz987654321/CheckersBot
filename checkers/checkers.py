@@ -37,14 +37,14 @@ class Board:
     black_pieces =[]
     black_queens = []
     def __init__(self,board:list[list[Pieces]],player:Player):
-        self.board = board
+        if(board==[]):
+            self.base_board()
+        else:
+            self.board = board
         self.player = player
         self.color_pieces()
 
-    def __init__(self,player:Player):
-        self.base_board()
-        self.player = player
-        self.color_pieces()
+
 
     def return_board(self)->list[list[Pieces]]:
         return self.board
@@ -108,18 +108,20 @@ class Board:
     def color_pieces(self)->None:
         self.white_pieces.clear()
         self.black_pieces.clear()
+        self.white_queens.clear()
+        self.black_queens.clear()
         for y in range(8):
             for x in range(4):
                 if(self.board[y][x]==Pieces.WHITE):
-                    self.white_pieces.append([y,x,Pieces.WHITE])
+                    self.white_pieces.append([y,x])
                 elif(self.board[y][x]==Pieces.BLACK):
-                    self.black_pieces.append([y, x, Pieces.BLACK])
+                    self.black_pieces.append([y, x])
                 elif(self.board[y][x]==Pieces.WHITE_QUEEN):
-                    self.white_queens.append([y, x, Pieces.WHITE_QUEEN])
+                    self.white_queens.append([y, x])
                 elif(self.board[y][x]==Pieces.BLACK_QUEEN):
-                    self.black_queens.append([y, x, Pieces.BLACK_QUEEN])
-    #check if there chosen type of piece (Empty counts)
-    # and can additionally check if it can be captured (then it return what it jumps over and where)
+                    self.black_queens.append([y, x])
+    #check if there chosen type of piece (Empty counts)then
+    # and can additionally check if it can be captured ( it return what it jumps over and where)
     def ahead_piece(self,posy,posx,piece:Pieces,up:bool,capture:bool)->list[list[int]]:
         odp=[]
         if up:
@@ -218,120 +220,72 @@ class Board:
         if self.player==Player.BLACK:
             # piece[0] column piece[1] row and piece[2] queen or not
             for piece in self.black_pieces:
-                if piece[2]==Pieces.BLACK:
-                    for place in self.ahead_piece(piece[0],piece[1],Pieces.EMPTY,True,False):
-                        moves.append(Move([[piece[0], piece[1]], place],[]))
+                for place in self.ahead_piece(piece[0],piece[1],Pieces.EMPTY,True,False):
+                    moves.append(Move([[piece[0], piece[1]], place],[]))
         else:
             # piece[0] column piece[1] row and piece[2] queen or not
             for piece in self.white_pieces:
-                if piece[2]==Pieces.WHITE:
-                    for place in self.ahead_piece(piece[0], piece[1], Pieces.EMPTY, False,False):
-                        moves.append(Move([[piece[0], piece[1]], place],[]))
+                for place in self.ahead_piece(piece[0], piece[1], Pieces.EMPTY, False,False):
+                    moves.append(Move([[piece[0], piece[1]], place],[]))
 
         return moves
 
     def capture_moves(self)->list[Move]:
         moves:list[Move]= []
-        if self.player==Player.BLACK:
-            # piece[0] column piece[1] row and piece[2] queen or not
-            for piece in self.black_pieces:
-                all_moves = self.around_capture_pieces(piece[0], piece[1], Player.BLACK)
-                deleted: list[list[int]] = []
-                for i in range(0, len(all_moves), 2):
-                    deleted.clear()
-                    # last moves
-                    last = [[piece[0], piece[1]], all_moves[i + 1]]
-                    # possible moves from previous moves
-                    options = []
-                    # all pieces that don't exist
-                    deleted.append(all_moves[i])
-                    # how far we are from original move
-                    layer = 0
-                    # to store new moves from a position
-                    all_new_moves = self.around_capture_pieces(last[-1][0], last[-1][1], Player.BLACK)
-                    if (len(all_new_moves) == 0):
-                        moves.append(Move(last.copy(), deleted.copy()))
-                    else:
-                        options.append(all_new_moves)
-                        while layer > -1:
-                            if (len(options[layer]) == 0):
-                                layer -= 1
-                                options.pop()
-                            elif (deleted.count(options[layer][-2]) == 0):
-                                last.append(options[layer][-1])
-                                deleted.append(options[layer][-2])
-                                # deletes for deleted
-                                all_new_moves=self.around_capture_pieces(last[-1][0], last[-1][1], Player.BLACK)
-                                i=0
-                                while(i<len(all_new_moves)):
-                                    if(deleted.count(all_new_moves[i]) != 0):
-                                        all_new_moves.remove(all_new_moves[i])
-                                        all_new_moves.remove(all_new_moves[i])
-                                        i-=2
-                                    i+=2
-                                if (len(all_new_moves) == 0):
-                                    moves.append(Move(last.copy(), deleted.copy()))
-                                    last.pop()
-                                    deleted.pop()
-                                    options[layer].pop()
-                                    options[layer].pop()
-                                else:
-                                    options.append(all_new_moves)
-                                    layer += 1
-                            else:
-                                options[layer].pop()
-                                options[layer].pop()
+        my_player = self.player
+        pieces_to_check = []
+        if my_player == Player.BLACK:
+            pieces_to_check = self.black_pieces
         else:
-            # piece[0] column piece[1] row and piece[2] queen or not
-            for piece in self.white_pieces:
-                all_moves=self.around_capture_pieces(piece[0],piece[1],Player.WHITE)
-                deleted:list[list[int]]=[]
-                for i in range(0,len(all_moves),2):
-                    deleted.clear()
-                    #last moves
-                    last=[[piece[0], piece[1]],all_moves[i+1]]
-                    #possible moves from previous moves
-                    options=[]
-                    #all pieces that don't exist
-                    deleted.append(all_moves[i])
-                    #how far we are from original move
-                    layer=0
-                    #to store new moves from a position
-                    all_new_moves = self.around_capture_pieces(last[-1][0], last[-1][1], Player.WHITE)
-                    if(len(all_new_moves)==0):
-                        moves.append(Move(last.copy(),deleted.copy()))
-                    else:
-                        options.append(all_new_moves)
-                        while layer>-1:
-                            if(len(options[layer])==0):
-                                layer-=1
-                                options.pop()
-                            if(deleted.count(options[layer][-2])==0):
-                                last.append(options[layer][-1])
-                                deleted.append(options[layer][-2])
-                                #deletes for deleted
-
-                                all_new_moves=self.around_capture_pieces(last[-1][0], last[-1][1], Player.WHITE)
-                                i=0
-                                while(i<len(all_new_moves)):
-                                    if(deleted.count(all_new_moves[i]) != 0):
-                                        all_new_moves.remove(all_new_moves[i])
-                                        all_new_moves.remove(all_new_moves[i])
-                                        i-=2
-                                    i+=2
-                                if(len(all_new_moves)==0):
-                                    moves.append(Move(last.copy(),deleted.copy()))
-                                    last.pop()
-                                    deleted.pop()
-                                    options[layer].pop()
-                                    options[layer].pop()
-                                else:
-                                    options.append(all_new_moves)
-                                    layer+=1
+            pieces_to_check = self.white_pieces
+        # piece[0] column piece[1] row and piece[2] queen or not
+        for piece in pieces_to_check:
+            all_moves = self.around_capture_pieces(piece[0], piece[1],my_player)
+            deleted: list[list[int]] = []
+            for i in range(0, len(all_moves), 2):
+                deleted.clear()
+                # last moves
+                last = [[piece[0], piece[1]], all_moves[i + 1]]
+                # possible moves from previous moves
+                options = []
+                # all pieces that don't exist
+                deleted.append(all_moves[i])
+                # how far we are from original move
+                layer = 0
+                # to store new moves from a position
+                all_new_moves = self.around_capture_pieces(last[-1][0], last[-1][1], my_player)
+                if (len(all_new_moves) == 0):
+                    moves.append(Move(last.copy(), deleted.copy()))
+                else:
+                    options.append(all_new_moves)
+                    while layer > -1:
+                        if (len(options[layer]) == 0):
+                            layer -= 1
+                            options.pop()
+                        elif (deleted.count(options[layer][-2]) == 0):
+                            last.append(options[layer][-1])
+                            deleted.append(options[layer][-2])
+                            # deletes for deleted
+                            all_new_moves=self.around_capture_pieces(last[-1][0], last[-1][1], my_player)
+                            i=0
+                            while(i<len(all_new_moves)):
+                                if(deleted.count(all_new_moves[i]) != 0):
+                                    all_new_moves.remove(all_new_moves[i])
+                                    all_new_moves.remove(all_new_moves[i])
+                                    i-=2
+                                i+=2
+                            if (len(all_new_moves) == 0):
+                                moves.append(Move(last.copy(), deleted.copy()))
+                                last.pop()
+                                deleted.pop()
+                                options[layer].pop()
+                                options[layer].pop()
                             else:
-                                options[layer].pop()
-                                options[layer].pop()
-
+                                options.append(all_new_moves)
+                                layer += 1
+                        else:
+                            options[layer].pop()
+                            options[layer].pop()
         return moves
 
     def around_queen_moves(self,posy,posx,player:Player)->list[list[list[int]]]:
@@ -379,7 +333,7 @@ class Board:
             #right
             copy_x = posx
             if posy%2==1:
-                copy_x = posx+1
+                copy_x +=1
             copy_y = posy+y_change
             go_on=True
 
@@ -405,7 +359,7 @@ class Board:
                             odp[1].append([over_y, over_x])
                             odp[1].append([copy_y, copy_x])
                             if copy_y % 2 == 1:
-                                copy_x = posx + 1
+                                copy_x  += 1
                             copy_y += y_change
                         else:
                             go_on = False
@@ -413,132 +367,76 @@ class Board:
 
     def queen_moves(self,capture:bool)->list[Move]:
         moves=[]
-        if self.player==Player.BLACK:
-            for piece in self.black_queens:
-                self.board[piece[0]][piece[1]]=Pieces.EMPTY
-                temp=self.around_queen_moves(piece[0], piece[1], Player.BLACK)
-                all_moves = temp[1]
-                deleted: list[list[int]] = []
-                if not capture:
-                    for pos in temp[0]:
-                        moves.append(Move([[piece[0],piece[1]],pos],[]))
-                for i in range(0, len(all_moves), 2):
-                    if not capture:
-                        capture = True
-                        moves.clear()
-                    deleted.clear()
-                    # last moves
-                    last = [[piece[0], piece[1]], all_moves[i + 1]]
-                    # possible moves from previous moves
-                    options = []
-                    # all pieces that don't exist
-                    deleted.append(all_moves[i])
-                    # how far we are from original move
-                    layer = 0
-                    # to store new moves from a position
-                    all_new_moves = self.around_queen_moves(last[-1][0], last[-1][1], Player.BLACK)[1]
-                    if (len(all_new_moves) == 0):
-
-                        moves.append(Move(last.copy(), deleted.copy()))
-                    else:
-                        options.append(all_new_moves)
-                        while layer > -1:
-                            if (len(options[layer]) == 0):
-                                layer -= 1
-                                options.pop()
-                            if (deleted.count(options[layer][-2]) == 0):
-                                last.append(options[layer][-1])
-                                deleted.append(options[layer][-2])
-                                # deletes for deleted
-
-                                all_new_moves = self.around_queen_moves(last[-1][0], last[-1][1],Player.BLACK)[1]
-                                i = 0
-                                while (i < len(all_new_moves)):
-                                    if (deleted.count(all_new_moves[i]) != 0):
-                                        all_new_moves.remove(all_new_moves[i])
-                                        all_new_moves.remove(all_new_moves[i])
-                                        i -= 2
-                                    i += 2
-                                if (len(all_new_moves) == 0):
-                                    moves.append(Move(last.copy(), deleted.copy()))
-                                    last.pop()
-                                    deleted.pop()
-                                    options[layer].pop()
-                                    options[layer].pop()
-                                else:
-                                    options.append(all_new_moves)
-                                    layer += 1
-                            else:
-                                options[layer].pop()
-                                options[layer].pop()
-                                if (len(options[layer]) == 0):
-                                    layer -= 1
-                                    options.pop()
-                self.board[piece[0]][piece[1]] = Pieces.BLACK_QUEEN
+        my_player = self.player
+        pieces_to_check=[]
+        my_piece=Pieces.EMPTY
+        if my_player==Player.BLACK:
+            pieces_to_check=self.black_queens
+            my_piece=Pieces.BLACK_QUEEN
         else:
-            for piece in self.white_queens:
-                self.board[piece[0]][piece[1]]=Pieces.EMPTY
-                all_moves = self.around_queen_moves(piece[0], piece[1], Player.WHITE)[1]
-                deleted: list[list[int]] = []
-                temp = self.around_queen_moves(piece[0], piece[1], Player.WHITE)
-                all_moves = temp[1]
-                deleted: list[list[int]] = []
+            pieces_to_check = self.white_queens
+            my_piece = Pieces.WHITE_QUEEN
+        for piece in pieces_to_check:
+            self.board[piece[0]][piece[1]]=Pieces.EMPTY
+            temp=self.around_queen_moves(piece[0], piece[1], my_player)
+            all_moves = temp[1]
+            deleted: list[list[int]] = []
+            if not capture:
+                for pos in temp[0]:
+                    moves.append(Move([[piece[0],piece[1]],pos],[]))
+            for i in range(0, len(all_moves), 2):
                 if not capture:
-                    for pos in temp[0]:
-                        moves.append(Move([[piece[0], piece[1]], pos], []))
-                for i in range(0, len(all_moves), 2):
-                    if not capture:
-                        capture = True
-                        moves.clear()
-                    deleted.clear()
-                    # last moves
-                    last = [[piece[0], piece[1]], all_moves[i + 1]]
-                    # possible moves from previous moves
-                    options = []
-                    # all pieces that don't exist
-                    deleted.append(all_moves[i])
-                    # how far we are from original move
-                    layer = 0
-                    # to store new moves from a position
-                    all_new_moves = self.around_queen_moves(last[-1][0], last[-1][1], Player.WHITE)[1]
-                    if (len(all_new_moves) == 0):
-                        moves.append(Move(last.copy(), deleted.copy()))
-                    else:
-                        options.append(all_new_moves)
-                        while layer > -1:
+                    capture = True
+                    moves.clear()
+                deleted.clear()
+                # last moves
+                last = [[piece[0], piece[1]], all_moves[i + 1]]
+                # possible moves from previous moves
+                options = []
+                # all pieces that don't exist
+                deleted.append(all_moves[i])
+                # how far we are from original move
+                layer = 0
+                # to store new moves from a position
+                all_new_moves = self.around_queen_moves(last[-1][0], last[-1][1], my_player)[1]
+                if (len(all_new_moves) == 0):
+
+                    moves.append(Move(last.copy(), deleted.copy()))
+                else:
+                    options.append(all_new_moves)
+                    while layer > -1:
+                        if (len(options[layer]) == 0):
+                            layer -= 1
+                            options.pop()
+                        elif (deleted.count(options[layer][-2]) == 0):
+                            last.append(options[layer][-1])
+                            deleted.append(options[layer][-2])
+                            # deletes for deleted
+
+                            all_new_moves = self.around_queen_moves(last[-1][0], last[-1][1],my_player)[1]
+                            i = 0
+                            while (i < len(all_new_moves)):
+                                if (deleted.count(all_new_moves[i]) != 0):
+                                    all_new_moves.remove(all_new_moves[i])
+                                    all_new_moves.remove(all_new_moves[i])
+                                    i -= 2
+                                i += 2
+                            if (len(all_new_moves) == 0):
+                                moves.append(Move(last.copy(), deleted.copy()))
+                                last.pop()
+                                deleted.pop()
+                                options[layer].pop()
+                                options[layer].pop()
+                            else:
+                                options.append(all_new_moves)
+                                layer += 1
+                        else:
+                            options[layer].pop()
+                            options[layer].pop()
                             if (len(options[layer]) == 0):
                                 layer -= 1
                                 options.pop()
-                            if (deleted.count(options[layer][-2]) == 0):
-                                last.append(options[layer][-1])
-                                deleted.append(options[layer][-2])
-                                # deletes for deleted
-
-                                all_new_moves = self.around_queen_moves(last[-1][0], last[-1][1],
-                                                                        Player.WHITE)[1]
-                                i = 0
-                                while (i < len(all_new_moves)):
-                                    if (deleted.count(all_new_moves[i]) != 0):
-                                        all_new_moves.remove(all_new_moves[i])
-                                        all_new_moves.remove(all_new_moves[i])
-                                        i -= 2
-                                    i += 2
-                                if (len(all_new_moves) == 0):
-                                    moves.append(Move(last.copy(), deleted.copy()))
-                                    last.pop()
-                                    deleted.pop()
-                                    options[layer].pop()
-                                    options[layer].pop()
-                                else:
-                                    options.append(all_new_moves)
-                                    layer += 1
-                            else:
-                                options[layer].pop()
-                                options[layer].pop()
-                                if (len(options[layer]) == 0):
-                                    layer -= 1
-                                    options.pop()
-                self.board[piece[0]][piece[1]] = Pieces.WHITE_QUEEN
+            self.board[piece[0]][piece[1]] = my_piece
         return moves
 
     def all_moves(self):
@@ -556,7 +454,19 @@ class Board:
         else:
             odp.extend(self.capture_moves())
         return odp
-b=Board(Player.WHITE)
+
+    def make_queens(self):
+        if(self.player==Player.BLACK):
+            for i in range(4):
+                if(self.board[7][i]==Pieces.BLACK):
+                    self.board[7][i]=Pieces.BLACK_QUEEN
+                    self.black_queens.append([7, i, Pieces])
+        else:
+            for i in range(4):
+                if(self.board[0][i]==Pieces.WHITE):
+                    self.board[0][i]=Pieces.WHITE_QUEEN
+                    self.white_queens.append([0,i])
+b=Board([],Player.BLACK)
 b.board[2][0]=Pieces.BLACK_QUEEN
 b.board[3][2]=Pieces.WHITE
 b.board[6][2]=Pieces.EMPTY
