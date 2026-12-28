@@ -1,9 +1,6 @@
-import numpy as np
 from enum import Enum
-
-from numpy.ma.core import around
-
-
+#nie dokladnie widziałem o co ci chodzi
+name="main"
 #first are rows then collums
 #(0,0) is left bottom corner
 #each row has 4 elements and each collumn has 8
@@ -44,64 +41,68 @@ class Board:
         self.player = player
         self.color_pieces()
 
-
-
     def return_board(self)->list[list[Pieces]]:
         return self.board
 
     def return_player(self)->Player:
         return self.player
 
-    def print_board(self)->None:
-        if(self.player==Player.WHITE):
+    def print_board(self,player:Player)->None:
+        if(player==Player.WHITE):
             for i in range(8):
                 _str=str(i)
 
                 for piece in self.board[i]:
                     if (i % 2 == 1):
-                        _str+="o"
+                        _str+=" o"
                     match piece:
                         case Pieces.WHITE:
-                            _str+="w"
+                            _str+=" w"
                         case Pieces.BLACK:
-                            _str+="b"
+                            _str+=" b"
                         case Pieces.EMPTY:
-                            _str+="o"
+                            _str+=" o"
                         case Pieces.BLACK_QUEEN:
-                            _str+="B"
+                            _str+=" B"
                         case Pieces.WHITE_QUEEN:
-                            _str+="W"
+                            _str+=" W"
                     if (i % 2 == 0):
-                        _str+="o"
+                        _str+=" o"
                 print(_str)
+                print()
         else:
             for i in range(8):
                 _str=str(8-i-1)
 
                 for piece in self.board[8-i-1]:
                     if (i % 2 == 0):
-                        _str+="o"
+                        _str+=" o"
                     match piece:
                         case Pieces.WHITE:
-                            _str+="w"
+                            _str+=" w"
                         case Pieces.BLACK:
-                            _str+="b"
+                            _str+=" b"
                         case Pieces.EMPTY:
-                            _str+="o"
+                            _str+=" o"
                         case Pieces.BLACK_QUEEN:
-                            _str+="B"
+                            _str+=" B"
                         case Pieces.WHITE_QUEEN:
-                            _str+="W"
+                            _str+=" W"
                     if (i % 2 == 1):
-                        _str+="o"
+                        _str+=" o"
                 print(_str)
+                print()
 
+        _str = " "
+        for i in range(8):
+            _str += f' {int((i - i % 2) / 2)}'
+        print(_str)
     def base_board(self):
         self.board.clear()
         for i in range(3):
             self.board.append([Pieces.BLACK, Pieces.BLACK, Pieces.BLACK, Pieces.BLACK])
         for i in range(2):
-            self.board.append([Pieces.WHITE,Pieces.EMPTY,Pieces.EMPTY,Pieces.EMPTY])
+            self.board.append([Pieces.EMPTY,Pieces.EMPTY,Pieces.EMPTY,Pieces.EMPTY])
         for i in range(3):
             self.board.append([Pieces.WHITE,Pieces.WHITE,Pieces.WHITE,Pieces.WHITE])
 
@@ -399,6 +400,13 @@ class Board:
                 layer = 0
                 # to store new moves from a position
                 all_new_moves = self.around_queen_moves(last[-1][0], last[-1][1], my_player)[1]
+                i = 0
+                while (i < len(all_new_moves)):
+                    if (deleted.count(all_new_moves[i]) != 0):
+                        all_new_moves.remove(all_new_moves[i])
+                        all_new_moves.remove(all_new_moves[i])
+                        i -= 2
+                    i += 2
                 if (len(all_new_moves) == 0):
 
                     moves.append(Move(last.copy(), deleted.copy()))
@@ -460,18 +468,82 @@ class Board:
             for i in range(4):
                 if(self.board[7][i]==Pieces.BLACK):
                     self.board[7][i]=Pieces.BLACK_QUEEN
-                    self.black_queens.append([7, i, Pieces])
+                    self.black_queens.append([7, i])
         else:
             for i in range(4):
                 if(self.board[0][i]==Pieces.WHITE):
                     self.board[0][i]=Pieces.WHITE_QUEEN
                     self.white_queens.append([0,i])
-b=Board([],Player.BLACK)
-b.board[2][0]=Pieces.BLACK_QUEEN
-b.board[3][2]=Pieces.WHITE
-b.board[6][2]=Pieces.EMPTY
-b.board[2][2]=Pieces.EMPTY
-b.color_pieces()
-b.print_board()
-a=b.all_moves()
-print(1)
+
+    def make_move(self,move:Move):
+        for pos in move.all_rid:
+            if self.player==Player.BLACK:
+                if(self.board[pos[0]][pos[1]]==Pieces.WHITE):
+                    self.white_pieces.remove(pos)
+                else:
+                    self.white_queens.remove(pos)
+
+            else:
+                if (self.board[pos[0]][pos[1]] == Pieces.BLACK):
+                    self.black_pieces.remove(pos)
+                else:
+                    self.black_queens.remove(pos)
+            self.board[pos[0]][pos[1]]=Pieces.EMPTY
+        temp_piece=self.board[move.all_pos[0][0]][move.all_pos[0][1]]
+        self.board[move.all_pos[0][0]][move.all_pos[0][1]]=Pieces.EMPTY
+        self.board[move.all_pos[-1][0]][move.all_pos[-1][1]] = temp_piece
+        if self.player==Player.BLACK:
+            self.player=Player.WHITE
+            if(temp_piece==Pieces.BLACK):
+                if move.all_pos[-1][0]==7:
+                    self.black_pieces.remove(move.all_pos[0])
+                    self.black_queens.append(move.all_pos[-1])
+                    self.board[move.all_pos[-1][0]][move.all_pos[-1][1]] = Pieces.BLACK_QUEEN
+                else:
+                    self.black_pieces.remove(move.all_pos[0])
+                    self.black_pieces.append(move.all_pos[-1])
+            else:
+                self.black_queens.remove(move.all_pos[0])
+                self.black_queens.append(move.all_pos[-1])
+        else:
+            self.player=Player.BLACK
+
+            if(temp_piece==Pieces.WHITE):
+                if move.all_pos[-1][0]==0:
+                    self.white_pieces.remove(move.all_pos[0])
+                    self.white_queens.append(move.all_pos[-1])
+                    self.board[move.all_pos[-1][0]][move.all_pos[-1][1]] = Pieces.WHITE_QUEEN
+                else:
+                    self.white_pieces.remove(move.all_pos[0])
+                    self.white_pieces.append(move.all_pos[-1])
+            else:
+                self.white_queens.remove(move.all_pos[0])
+                self.white_queens.append(move.all_pos[-1])
+
+
+    def print_avaible_moves(self):
+        temp=self.all_moves()
+        print("All avaible moves:")
+        i=1
+        for move in temp:
+            print(str(i) + ":" + str(move.all_pos))
+            i+=1
+
+
+if name=="main":
+    b=Board([],Player.BLACK)
+    go_on=True
+    while(go_on):
+        b.print_board(Player.BLACK)
+        b.print_avaible_moves()
+        temp=b.all_moves()
+        if(len(temp) == 0):
+            if(b.player==Player.BLACK):
+                print("White won")
+            else:
+                print("Black won")
+            go_on=False
+        else:
+            chosen=int(input("Choose your move:"))
+            if chosen<=len(temp):
+                b.make_move(temp[chosen-1])
