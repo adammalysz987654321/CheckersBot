@@ -1,6 +1,4 @@
 from enum import Enum
-#nie dokladnie widziałem o co ci chodzi
-name="main"
 #first are rows then collums
 #(0,0) is left bottom corner
 #each row has 4 elements and each collumn has 8
@@ -27,18 +25,21 @@ class Move():
         return self.all_pos
 
 class Board:
-    board: list[list[Pieces]]=[]
-    player: Player=None
-    white_pieces =[]#column row type of piece
-    white_queens = []
-    black_pieces =[]
-    black_queens = []
+
     def __init__(self,board:list[list[Pieces]],player:Player):
-        if(board==[]):
+        # POPRAWKA: przeniesiono listy z poziomu klasy do __init__ (jako atrybuty self.),
+        # żeby każda nowa plansza miała własne, niezależne listy w pamięci.
+        self.board: list[list[Pieces]] = []
+        self.player: Player = player
+        self.white_pieces: list[list[int]] = []  # column row type of piece
+        self.white_queens: list[list[int]] = []
+        self.black_pieces: list[list[int]] = []
+        self.black_queens: list[list[int]] = []
+
+        if board == []:
             self.base_board()
         else:
-            self.board = board
-        self.player = player
+            self.board = [row[:] for row in board]
         self.color_pieces()
 
     def return_board(self)->list[list[Pieces]]:
@@ -529,8 +530,9 @@ class Board:
             print(str(i) + ":" + str(move.all_pos))
             i+=1
 
-
-if name=="main":
+# POPRAWKA: dodano brakujące podwójne podkreślniki (__name__ i "__main__").
+# Wcześniej było: if name=="main": przez co blok testowy uruchamiał się także przy imporcie pliku.
+if __name__=="__main__":
     b=Board([],Player.BLACK)
     go_on=True
     while(go_on):
